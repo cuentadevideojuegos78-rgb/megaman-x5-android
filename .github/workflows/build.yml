@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q x5app.zip
+      - name: Descargar el núcleo PS1
+        working-directory: x5app
+        run: |
+          curl -fL -o core.zip https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/pcsx_rearmed_libretro_android.so.zip
+          unzip -o core.zip
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          mv pcsx_rearmed_libretro_android.so app/src/main/jniLibs/arm64-v8a/libretro_core.so
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.9 }
+      - name: Compilar
+        working-directory: x5app
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MegaManX5-apk
+          path: x5app/app/build/outputs/apk/debug/app-debug.apk
